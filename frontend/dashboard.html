@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — PrimeTrade</title>
+  <meta name="description" content="PrimeTrade task management dashboard with role-based controls" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="dashboard-page">
+
+  <!-- Animated Background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">PrimeTrade</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-section="tasks" onclick="showSection('tasks')">
+        <span class="nav-icon">✅</span>
+        <span>My Tasks</span>
+      </a>
+      <a href="#" class="nav-item" data-section="stats" onclick="showSection('stats')">
+        <span class="nav-icon">📊</span>
+        <span>Stats</span>
+      </a>
+      <a href="#" class="nav-item admin-only hidden" data-section="users" onclick="showSection('users')">
+        <span class="nav-icon">👥</span>
+        <span>Users</span>
+        <span class="badge admin-badge">Admin</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="nav-avatar">?</div>
+        <div class="user-info">
+          <span class="user-name" id="nav-name">Loading…</span>
+          <span class="user-role-badge" id="nav-role">—</span>
+        </div>
+      </div>
+      <button class="btn-logout" id="logout-btn" onclick="handleLogout()">↩ Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ── TASKS SECTION ─────────────────────────────────────────── -->
+    <section class="section" id="section-tasks">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Task Manager</h2>
+          <p class="section-sub" id="task-count-label">Loading tasks…</p>
+        </div>
+        <button class="btn-primary btn-sm" onclick="openTaskModal()">+ New Task</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar glass">
+        <input type="text" id="filter-search" placeholder="🔍 Search tasks…" oninput="debouncedLoad()" />
+        <select id="filter-status" onchange="loadTasks()">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select id="filter-priority" onchange="loadTasks()">
+          <option value="">All Priority</option>
+          <option value="high">🔴 High</option>
+          <option value="medium">🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+
+      <!-- Task Cards -->
+      <div id="task-grid" class="task-grid">
+        <div class="loading-spinner">Loading…</div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="pagination hidden"></div>
+    </section>
+
+    <!-- ── STATS SECTION ─────────────────────────────────────────── -->
+    <section class="section hidden" id="section-stats">
+      <div class="section-header">
+        <h2 class="section-title">Statistics</h2>
+      </div>
+      <div id="stats-grid" class="stats-grid">
+        <div class="loading-spinner">Loading stats…</div>
+      </div>
+    </section>
+
+    <!-- ── USERS SECTION (Admin) ──────────────────────────────────── -->
+    <section class="section hidden admin-only" id="section-users">
+      <div class="section-header">
+        <h2 class="section-title">User Management</h2>
+      </div>
+      <div id="users-table-wrapper" class="table-wrapper glass">
+        <table class="data-table" id="users-table">
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── TASK MODAL ──────────────────────────────────────────────────── -->
+  <div id="task-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event)">
+    <div class="modal glass">
+      <div class="modal-header">
+        <h3 id="modal-title">New Task</h3>
+        <button class="modal-close" onclick="closeTaskModal()">✕</button>
+      </div>
+      <form id="task-form" onsubmit="handleTaskSubmit(event)">
+        <input type="hidden" id="task-id" />
+        <div class="form-group">
+          <label for="task-title">Title *</label>
+          <input type="text" id="task-title" placeholder="Task title" required />
+        </div>
+        <div class="form-group">
+          <label for="task-desc">Description</label>
+          <textarea id="task-desc" rows="3" placeholder="What needs to be done?"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-status">Status</label>
+            <select id="task-status">
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">🟢 Low</option>
+              <option value="medium" selected>🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-due">Due Date</label>
+          <input type="date" id="task-due" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeTaskModal()">Cancel</button>
+          <button type="submit" class="btn-primary" id="task-submit-btn">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
